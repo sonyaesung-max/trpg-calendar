@@ -1,0 +1,2317 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TRPG 세션 일정 캘린더</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    :root {
+      --bg-primary: #0d1017;
+      --bg-secondary: #151924;
+      --bg-tertiary: #1e2332;
+      --bg-hover: #262c3f;
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --border-color: rgba(255, 255, 255, 0.09);
+      --accent: #8b5cf6;
+      --accent-hover: #7c3aed;
+      --accent-soft: rgba(139, 92, 246, 0.18);
+    }
+
+    body.light-mode {
+      --bg-primary: #f2f4f8;
+      --bg-secondary: #ffffff;
+      --bg-tertiary: #eef1f6;
+      --bg-hover: #e4e8f2;
+      --text-primary: #111827;
+      --text-secondary: #4b5563;
+      --border-color: rgba(17, 24, 39, 0.11);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      margin: 0;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .card-bg {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+    }
+
+    .surface-bg {
+      background-color: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+    }
+
+    .border-theme {
+      border-color: var(--border-color);
+    }
+
+    .text-muted {
+      color: var(--text-secondary);
+    }
+
+    .btn-accent {
+      background-color: var(--accent);
+      color: #ffffff;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-accent:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-accent:active {
+      transform: scale(0.98);
+    }
+
+    .accent-soft-bg {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .accent-text {
+      color: var(--accent);
+    }
+
+    .calendar-cell {
+      min-height: 126px;
+      background-color: var(--bg-secondary);
+      transition: background-color 0.15s ease;
+    }
+
+    .calendar-cell:hover {
+      background-color: var(--bg-hover);
+    }
+
+    @media (max-width: 768px) {
+      .calendar-cell {
+        min-height: 88px;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(156, 163, 175, 0.55);
+    }
+
+    @keyframes modalPop {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .modal-box {
+      animation: modalPop 0.18s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =========================================================
+       상단 헤더 네비게이션
+  ========================================================== -->
+  <header class="sticky top-0 z-30 border-b border-theme backdrop-blur-md" style="background-color: color-mix(in srgb, var(--bg-secondary) 92%, transparent);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- 브랜드 타이틀 & 버전 배지 -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl btn-accent flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+            <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"></circle>
+            <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"></circle>
+            <circle cx="12" cy="12" r="1.2" fill="currentColor"></circle>
+            <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"></circle>
+            <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"></circle>
+          </svg>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight truncate">TRPG 세션 캘린더</h1>
+            <span class="app-version-badge px-1.5 py-0.5 rounded-md surface-bg text-[10px] font-mono font-bold text-muted shrink-0">v1.0.0</span>
+          </div>
+          <p class="text-xs text-muted hidden md:block">일정 관리부터 회차별 후기, 캠페인 완주 아카이브까지</p>
+        </div>
+      </div>
+
+      <!-- 우측 액션 버튼 -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button type="button" id="btnOpenArchiveModal" class="px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 border border-amber-500/30 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
+          <span>🏆</span>
+          <span class="hidden xs:inline sm:inline">완주 목록</span>
+          <span id="headerCompletedBadge" class="px-1.5 py-0.2 rounded-full bg-amber-400 text-gray-950 text-[11px] font-extrabold">0</span>
+        </button>
+
+        <button type="button" id="btnOpenRuleModal" class="px-2.5 sm:px-3 py-2 rounded-xl surface-bg hover:opacity-85 text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer" title="룰 관리">
+          <span>📚</span>
+          <span class="hidden md:inline">룰 관리</span>
+        </button>
+
+        <button type="button" id="btnOpenThemeModal" class="px-2.5 sm:px-3 py-2 rounded-xl surface-bg hover:opacity-85 text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer" title="테마 설정">
+          <span>🎨</span>
+          <span class="hidden md:inline">테마</span>
+        </button>
+
+        <button type="button" id="btnOpenBackupModal" class="px-2.5 sm:px-3 py-2 rounded-xl surface-bg hover:opacity-85 text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer" title="백업/복원">
+          <span>💾</span>
+          <span class="hidden lg:inline">백업/복원</span>
+        </button>
+
+        <button type="button" id="btnOpenSupportModal" class="px-2.5 sm:px-3 py-2 rounded-xl surface-bg hover:opacity-85 text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer" title="문의 및 버그 제보">
+          <span>💬</span>
+          <span class="hidden sm:inline">문의/제보</span>
+        </button>
+
+        <button type="button" id="btnNewSession" class="px-3 sm:px-3.5 py-2 rounded-xl btn-accent text-xs sm:text-sm font-bold flex items-center gap-1 shadow-sm cursor-pointer">
+          <span>+</span>
+          <span>새 세션</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       메인 콘텐츠 영역 (좌측 캘린더 + 우측 사이드바)
+  ========================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    
+    <!-- 좌측: 월간 캘린더 -->
+    <section class="lg:col-span-8 xl:col-span-9 flex flex-col">
+      <div class="card-bg rounded-2xl shadow-md overflow-hidden flex flex-col">
+        
+        <!-- 캘린더 컨트롤 헤더 -->
+        <div class="p-4 sm:p-5 border-b border-theme flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <h2 id="calendarTitle" class="text-lg sm:text-xl font-extrabold tracking-tight">2026년 12월</h2>
+            <button type="button" id="btnToday" class="px-2.5 py-1 rounded-lg accent-soft-bg text-xs font-bold hover:opacity-80 cursor-pointer">
+              오늘
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <!-- 룰 필터 -->
+            <select id="filterRuleSelect" class="px-3 py-1.5 rounded-xl surface-bg text-xs font-medium focus:outline-none cursor-pointer">
+              <option value="ALL">모든 룰 보기 (0)</option>
+            </select>
+
+            <!-- 이전/다음 달 이동 -->
+            <div class="flex items-center rounded-xl surface-bg p-0.5">
+              <button type="button" id="btnPrevMonth" class="p-1.5 rounded-lg hover:bg-black/15 cursor-pointer" title="이전 달">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+                </svg>
+              </button>
+              <button type="button" id="btnNextMonth" class="p-1.5 rounded-lg hover:bg-black/15 cursor-pointer" title="다음 달">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 요일 헤더 -->
+        <div class="grid grid-cols-7 border-b border-theme text-center py-2.5 text-xs font-bold text-muted">
+          <div class="text-rose-400">일</div>
+          <div>월</div>
+          <div>화</div>
+          <div>수</div>
+          <div>목</div>
+          <div>금</div>
+          <div class="text-sky-400">토</div>
+        </div>
+
+        <!-- 날짜 그리드 -->
+        <div id="calendarGrid" class="grid grid-cols-7 gap-px" style="background-color: var(--border-color);">
+          <!-- JS 동적 렌더링 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 우측: 현황 및 다가오는 일정 사이드바 -->
+    <aside class="lg:col-span-4 xl:col-span-3 flex flex-col gap-5">
+      
+      <!-- 이번 달 요약 카드 -->
+      <div class="card-bg rounded-2xl p-4 sm:p-5 shadow-md">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full" style="background-color: var(--accent);"></span>
+            이번 달 세션 요약
+          </h3>
+          <span id="statMonthTotal" class="px-2 py-0.5 rounded-full text-xs font-bold accent-soft-bg">총 0건</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 text-center mb-3">
+          <div class="p-3 rounded-xl surface-bg">
+            <div class="text-xs text-muted mb-0.5">예정된 세션</div>
+            <div id="statUpcomingCount" class="text-lg font-extrabold accent-text">0</div>
+          </div>
+          <div class="p-3 rounded-xl surface-bg">
+            <div class="text-xs text-muted mb-0.5">완료 / 후기 작성</div>
+            <div id="statReviewCount" class="text-lg font-extrabold">0</div>
+          </div>
+        </div>
+        <button type="button" id="btnSidebarOpenArchive" class="w-full py-2 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-400 text-xs font-bold flex items-center justify-between cursor-pointer transition">
+          <span>🏆 완주한 시나리오 & 후기집</span>
+          <span id="sidebarArchiveCount">0편 →</span>
+        </button>
+      </div>
+
+      <!-- 다가오는 세션 리스트 -->
+      <div class="card-bg rounded-2xl p-4 sm:p-5 shadow-md flex-1 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold">다가오는 세션 일정</h3>
+          <span class="text-[11px] text-muted">가까운 날짜순</span>
+        </div>
+        <div id="upcomingList" class="space-y-2.5 overflow-y-auto max-h-[520px] pr-1">
+          <!-- JS 동적 렌더링 -->
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- =========================================================
+       하단 푸터
+  ========================================================== -->
+  <footer class="border-t border-theme py-4 px-4 sm:px-6 text-xs text-muted">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="font-bold">TRPG 세션 캘린더</span>
+        <span class="app-version-badge px-1.5 py-0.5 rounded surface-bg font-mono text-[11px] font-bold">v1.0.0</span>
+        <span class="hidden sm:inline">· 데이터는 현재 브라우저에 자동 저장됩니다.</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <button type="button" id="btnFooterSupport" class="hover:underline accent-text font-semibold cursor-pointer">
+          💬 문의 및 버그 제보 (@yomyoung_11037)
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       모달 1: 세션 등록 및 수정
+  ========================================================== -->
+  <div id="modalSessionForm" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
+    <div class="card-bg w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] modal-box">
+      <div class="px-5 py-4 border-b border-theme flex items-center justify-between">
+        <h3 id="formModalHeading" class="text-base sm:text-lg font-bold">새 TRPG 세션 등록</h3>
+        <button type="button" data-close-modal="modalSessionForm" class="p-1.5 rounded-xl hover:bg-white/10 text-muted cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <form id="sessionForm" class="p-5 overflow-y-auto space-y-4">
+        <input type="hidden" id="editSessionId" />
+
+        <!-- 시나리오 제목 -->
+        <div>
+          <label class="block text-xs font-semibold text-muted mb-1.5">시나리오 / 캠페인 제목 <span class="text-rose-400">*</span></label>
+          <input type="text" id="inputTitle" required placeholder="예: 황혼의 저택 / 별이 떨어지는 밤" class="w-full px-3.5 py-2.5 rounded-xl surface-bg text-sm focus:outline-none" />
+        </div>
+
+        <!-- 진행 날짜 및 시작 시간 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label id="labelStartDate" class="block text-xs font-semibold text-muted mb-1.5">진행 날짜 <span class="text-rose-400">*</span></label>
+            <input type="date" id="inputDate" required class="w-full px-3.5 py-2.5 rounded-xl surface-bg text-sm focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1.5">시작 시간</label>
+            <input type="time" id="inputTime" value="20:00" class="w-full px-3.5 py-2.5 rounded-xl surface-bg text-sm focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- 단일 일정 / 매주 반복 토글 -->
+        <div class="p-3.5 rounded-xl surface-bg space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs sm:text-sm font-bold flex items-center gap-1.5">
+              <span class="accent-text">🔁</span>
+              <span>진행 주기 설정</span>
+            </span>
+            <div class="inline-flex rounded-xl card-bg p-0.5">
+              <button type="button" id="btnModeSingle" class="px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition">단일 일정</button>
+              <button type="button" id="btnModeWeekly" class="px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition">매주 반복</button>
+            </div>
+          </div>
+
+          <!-- 매주 반복 상세 패널 -->
+          <div id="recurringOptionsPanel" class="hidden pt-3 border-t border-theme space-y-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-muted mb-1.5">반복할 요일 선택 (여러 요일 선택 가능)</label>
+              <div class="grid grid-cols-7 gap-1.5" id="weekdayButtons">
+                <button type="button" data-weekday="0" class="weekday-btn py-1.5 rounded-lg text-xs font-bold border border-theme text-rose-400 cursor-pointer">일</button>
+                <button type="button" data-weekday="1" class="weekday-btn py-1.5 rounded-lg text-xs font-bold border border-theme cursor-pointer">월</button>
+                <button type="button" data-weekday="2" class="weekday-btn py-1.5 rounded-lg text-xs font-bold border border-theme cursor-pointer">화</button>
+                <button type="button" data-weekday="3" class="weekday-btn py-1.5 rounded-lg text-xs font-bold border border-theme cursor-pointer">수</button>
+                <button type="button" data-weekday="4" class="weekday-btn py-1.5 rounded-lg text-xs font-bold border border-theme cursor-pointer">목</button>
+                <button type="button" data-weekday="5" class="weekday-btn py-1.5 rounded-lg text-xs font-bold border border-theme cursor-pointer">금</button>
+                <button type="button" data-weekday="6" class="weekday-btn py-1.5 rounded-lg text-xs font-bold border border-theme text-sky-400 cursor-pointer">토</button>
+              </div>
+            </div>
+
+            <div class="p-2.5 rounded-lg card-bg flex items-start gap-2 text-[11px] text-muted leading-relaxed">
+              <span class="text-amber-400 shrink-0">💡</span>
+              <span>종료일을 미리 정하지 않고 <strong>향후 1년(52주)</strong> 일정이 자동 등록됩니다. 캠페인 엔딩 후 <strong>[🏆 완주!]</strong>를 누르면 이후 일정이 전부 자동 취소됩니다.</span>
+            </div>
+
+            <!-- 기존 반복 일정을 수정할 때만 나타나는 적용 범위 -->
+            <div id="editScopeBox" class="hidden pt-2 border-t border-theme space-y-1.5">
+              <label class="block text-[11px] font-semibold text-muted">수정 적용 범위 (기존에 작성한 회차별 후기는 안전하게 보존됩니다)</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label class="flex items-center gap-2 p-2 rounded-lg card-bg cursor-pointer text-xs font-medium">
+                  <input type="radio" name="editScope" value="future" checked class="accent-purple-500" />
+                  <span>이 회차 및 이후 일정 모두 수정</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg card-bg cursor-pointer text-xs font-medium">
+                  <input type="radio" name="editScope" value="single" class="accent-purple-500" />
+                  <span>이 회차만 수정</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div id="turnOffRepeatNotice" class="hidden pt-2 border-t border-theme text-[11px] text-rose-400">
+            * 단일 일정으로 변경해 저장하면 이 날짜 이후에 잡혀 있던 남은 반복 일정이 함께 정리됩니다.
+          </div>
+        </div>
+
+        <!-- 룰 시스템 선택 & 인라인 룰 추가 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-semibold text-muted">TRPG 룰 시스템</label>
+              <button type="button" id="btnToggleInlineRule" class="text-[11px] font-bold accent-text hover:underline cursor-pointer">
+                + 새 룰 추가
+              </button>
+            </div>
+            <select id="selectRule" class="w-full px-3.5 py-2.5 rounded-xl surface-bg text-sm focus:outline-none cursor-pointer">
+              <!-- JS 렌더링 -->
+            </select>
+            <div id="inlineRuleRow" class="hidden mt-2 flex items-center gap-1.5">
+              <input type="text" id="inputInlineRuleName" placeholder="새 룰 이름 입력..." class="flex-1 px-3 py-1.5 rounded-xl surface-bg text-xs focus:outline-none" />
+              <button type="button" id="btnSaveInlineRule" class="px-3 py-1.5 rounded-xl btn-accent text-xs font-bold shrink-0 cursor-pointer">추가</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1.5">진행 플랫폼 / 장소</label>
+            <input type="text" id="inputPlatform" list="platformList" placeholder="예: 코코포리아 + 디스코드" class="w-full px-3.5 py-2.5 rounded-xl surface-bg text-sm focus:outline-none" />
+            <datalist id="platformList">
+              <option value="코코포리아 + 디스코드"></option>
+              <option value="Roll20 + 디스코드"></option>
+              <option value="Foundry VTT"></option>
+              <option value="오프라인 (보드게임 카페)"></option>
+              <option value="텍스트 세션 (디스코드)"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <!-- 내 역할 & 참가 멤버 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1.5">내 역할</label>
+            <select id="selectRole" class="w-full px-3.5 py-2.5 rounded-xl surface-bg text-sm focus:outline-none cursor-pointer">
+              <option value="PL">PL (플레이어)</option>
+              <option value="GM">GM / KP (마스터)</option>
+              <option value="관전">관전</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1.5">함께하는 멤버 / 캐릭터</label>
+            <input type="text" id="inputMembers" placeholder="예: KP 김탐사, PL 이조사" class="w-full px-3.5 py-2.5 rounded-xl surface-bg text-sm focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- 대표 색상 선택 -->
+        <div>
+          <label class="block text-xs font-semibold text-muted mb-2">세션 대표 색상</label>
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="colorSwatchList" class="flex flex-wrap items-center gap-2">
+              <!-- JS 생성 -->
+            </div>
+            <div class="flex items-center gap-1.5 pl-2 ml-1 border-l border-theme">
+              <input type="color" id="inputSessionColor" value="#8b5cf6" class="w-7 h-7 rounded-lg cursor-pointer bg-transparent border-0 p-0" />
+              <span id="labelSessionColorHex" class="text-xs font-mono text-muted">#8B5CF6</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 시나리오 대표 이미지 -->
+        <div>
+          <label class="block text-xs font-semibold text-muted mb-1.5">시나리오 대표 이미지 (선택)</label>
+          <div class="p-3 rounded-xl surface-bg space-y-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="px-3 py-1.5 rounded-lg accent-soft-bg text-xs font-bold cursor-pointer hover:opacity-85">
+                이미지 파일 선택
+                <input type="file" id="inputImageFile" accept="image/*" class="hidden" />
+              </label>
+              <span class="text-xs text-muted">또는</span>
+              <input type="url" id="inputImageUrl" placeholder="이미지 주소(URL) 입력..." class="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg card-bg text-xs focus:outline-none" />
+            </div>
+
+            <div id="imagePreviewBox" class="hidden relative rounded-xl overflow-hidden border border-theme">
+              <img id="imgPreview" src="" alt="미리보기" class="w-full h-36 object-cover" />
+              <button type="button" id="btnRemoveImage" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-black/75 text-white text-xs font-semibold hover:bg-rose-600 cursor-pointer">
+                이미지 제거
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 세션 메모 / 준비사항 -->
+        <div>
+          <label class="block text-xs font-semibold text-muted mb-1.5">세션 메모 / 준비사항</label>
+          <textarea id="inputNotes" rows="2" placeholder="시트 제출 기한, 핸드아웃, 주의사항 등을 메모하세요." class="w-full px-3.5 py-2.5 rounded-xl surface-bg text-sm focus:outline-none resize-none"></textarea>
+        </div>
+
+        <!-- 하단 버튼 -->
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-theme">
+          <button type="button" data-close-modal="modalSessionForm" class="px-4 py-2 rounded-xl surface-bg text-xs sm:text-sm font-medium hover:opacity-80 cursor-pointer">
+            취소
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl btn-accent text-xs sm:text-sm font-bold shadow-sm cursor-pointer">
+            저장하기
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       모달 2: 세션 상세 보기 + 회차별 후기 작성 + [🏆 완주!]
+  ========================================================== -->
+  <div id="modalSessionDetail" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
+    <div class="card-bg w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] modal-box">
+      <!-- 상단 배너 -->
+      <div class="relative h-40 w-full overflow-hidden shrink-0">
+        <img id="detailImg" src="" alt="배너" class="w-full h-full object-cover hidden" />
+        <div id="detailColorBanner" class="w-full h-full"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent"></div>
+
+        <button type="button" data-close-modal="modalSessionDetail" class="absolute top-3 right-3 p-2 rounded-xl bg-black/55 text-white hover:bg-black/80 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+
+        <div class="absolute bottom-3 left-5 right-5 text-white">
+          <div class="flex flex-wrap items-center gap-1.5 mb-1">
+            <span id="detailBadgeRule" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-white/20 backdrop-blur-xs">CoC 7판</span>
+            <span id="detailBadgeRole" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-black/55">PL</span>
+            <span id="detailBadgeSeries" class="hidden px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-500/90">🔁 매주 반복</span>
+            <span id="detailBadgeCompleted" class="hidden px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-amber-400 text-gray-950">🏆 캠페인 완주!</span>
+          </div>
+          <h3 id="detailHeading" class="text-lg sm:text-xl font-extrabold leading-snug">시나리오 제목</h3>
+        </div>
+      </div>
+
+      <!-- 본문 스크롤 영역 -->
+      <div class="p-5 overflow-y-auto space-y-4">
+        
+        <!-- 완주 처리 배너 -->
+        <div class="p-3.5 rounded-xl surface-bg flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div id="completeBannerTitle" class="text-xs sm:text-sm font-bold">시나리오 엔딩을 보셨나요?</div>
+            <div id="completeBannerDesc" class="text-[11px] text-muted mt-0.5">완주 처리 시 이 날짜 이후에 잡힌 반복 일정이 모두 자동 취소됩니다.</div>
+          </div>
+          <button type="button" id="btnCompleteCampaign" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 text-gray-950 font-extrabold text-xs sm:text-sm shadow-md hover:brightness-105 shrink-0 cursor-pointer">
+            🏆 완주!
+          </button>
+        </div>
+
+        <!-- 일시 / 플랫폼 / 멤버 -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl surface-bg">
+            <div class="text-[11px] text-muted mb-0.5">일시</div>
+            <div id="detailDateTime" class="text-xs sm:text-sm font-bold">2026-12-12 20:00</div>
+          </div>
+          <div class="p-3 rounded-xl surface-bg">
+            <div class="text-[11px] text-muted mb-0.5">진행 플랫폼</div>
+            <div id="detailPlatform" class="text-xs sm:text-sm font-bold truncate">코코포리아</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl surface-bg">
+            <div class="text-[11px] text-muted mb-0.5">함께하는 멤버 / 캐릭터</div>
+            <div id="detailMembers" class="text-xs sm:text-sm font-medium">-</div>
+          </div>
+          <div class="p-3 rounded-xl surface-bg">
+            <div class="text-[11px] text-muted mb-0.5">사전 메모</div>
+            <div id="detailNotes" class="text-xs text-muted whitespace-pre-line line-clamp-3">등록된 메모가 없습니다.</div>
+          </div>
+        </div>
+
+        <!-- 매일/회차별 세션 후기 (플레이 로그) 입력란 -->
+        <div class="p-4 rounded-2xl surface-bg border-2" style="border-color: var(--accent-soft);">
+          <div class="flex items-center justify-between mb-2">
+            <label for="inputSessionReview" class="text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
+              <span>📝 세션 후기 (플레이 로그)</span>
+            </label>
+            <span id="reviewSavedStatus" class="text-[11px] font-semibold accent-text">작성 가능</span>
+          </div>
+          <textarea id="inputSessionReview" rows="4" placeholder="오늘 세션에서 인상 깊었던 장면, 명대사, 탐사 진행 내용이나 감상을 자유롭게 남겨보세요! 완주 후 [🏆 완주 목록]에서 회차별로 한눈에 모아볼 수 있습니다." class="w-full p-3 rounded-xl card-bg text-xs sm:text-sm leading-relaxed focus:outline-none resize-y"></textarea>
+          <div class="mt-2.5 flex items-center justify-between gap-2">
+            <span class="text-[11px] text-muted">각 날짜마다 개별 후기가 저장됩니다.</span>
+            <button type="button" id="btnSaveReview" class="px-4 py-1.5 rounded-xl btn-accent text-xs font-bold shadow-sm cursor-pointer">
+              후기 저장
+            </button>
+          </div>
+        </div>
+
+        <!-- 하단 삭제 / 수정 버튼 -->
+        <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-theme">
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="btnDeleteOne" class="px-3 py-2 rounded-xl bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 text-xs font-bold cursor-pointer">
+              이 회차 삭제
+            </button>
+            <button type="button" id="btnDeleteSeries" class="hidden px-3 py-2 rounded-xl bg-rose-600/20 text-rose-300 hover:bg-rose-600/35 text-xs font-bold cursor-pointer">
+              반복 전체 삭제
+            </button>
+          </div>
+          <button type="button" id="btnEditDetail" class="px-4 py-2 rounded-xl surface-bg hover:opacity-85 text-xs sm:text-sm font-bold cursor-pointer">
+            일정 정보 수정
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       모달 3: 🏆 완주한 시나리오 목록 & 후기 모아보기 아카이브
+  ========================================================== -->
+  <div id="modalArchive" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+    <div class="card-bg w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] modal-box">
+      <!-- 아카이브 헤더 -->
+      <div class="px-5 py-4 border-b border-theme flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" id="btnArchiveBack" class="hidden px-2.5 py-1.5 rounded-xl surface-bg hover:opacity-85 text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer">
+            <span>← 목록으로</span>
+          </button>
+          <h3 id="archiveModalTitle" class="text-base sm:text-lg font-extrabold truncate flex items-center gap-2">
+            <span>🏆 완주한 시나리오 목록</span>
+          </h3>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btnCopyAllReviews" class="hidden px-3 py-1.5 rounded-xl btn-accent text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+            <span>📋 전체 후기 복사</span>
+          </button>
+          <button type="button" data-close-modal="modalArchive" class="p-1.5 rounded-xl hover:bg-white/10 text-muted cursor-pointer">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 아카이브 뷰 1: 완주한 시나리오 카드 목록 -->
+      <div id="archiveGridView" class="p-5 overflow-y-auto">
+        <div id="archiveCampaignGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- JS 동적 렌더링 -->
+        </div>
+      </div>
+
+      <!-- 아카이브 뷰 2: 선택한 완주 시나리오의 회차별 후기 타임라인 -->
+      <div id="archiveDetailView" class="hidden p-5 overflow-y-auto space-y-5">
+        <div id="archiveCampaignHero" class="rounded-2xl overflow-hidden surface-bg">
+          <!-- JS 동적 렌더링 -->
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h4 class="text-sm font-extrabold flex items-center gap-1.5">
+              <span>📖 회차별 세션 후기 기록</span>
+              <span id="archiveTimelineCount" class="text-xs font-semibold text-muted"></span>
+            </h4>
+            <span class="text-[11px] text-muted">각 회차를 클릭하면 후기를 바로 수정할 수 있습니다</span>
+          </div>
+          <div id="archiveTimelineList" class="space-y-3">
+            <!-- JS 동적 렌더링 -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       모달 4: TRPG 룰 관리 모달
+  ========================================================== -->
+  <div id="modalRuleManager" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
+    <div class="card-bg w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] modal-box">
+      <div class="px-5 py-4 border-b border-theme flex items-center justify-between">
+        <h3 class="text-base font-bold">TRPG 룰 시스템 관리</h3>
+        <button type="button" data-close-modal="modalRuleManager" class="p-1.5 rounded-xl hover:bg-white/10 text-muted cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <form id="ruleAddForm" class="flex items-center gap-2">
+          <input type="text" id="inputNewRule" required placeholder="추가할 룰 이름 (예: 에모크로아)" class="flex-1 px-3.5 py-2 rounded-xl surface-bg text-xs sm:text-sm focus:outline-none" />
+          <button type="submit" class="px-4 py-2 rounded-xl btn-accent text-xs sm:text-sm font-bold shrink-0 cursor-pointer">
+            추가
+          </button>
+        </form>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-muted">등록된 룰 목록</span>
+            <button type="button" id="btnResetRules" class="text-[11px] text-muted hover:underline cursor-pointer">기본값 복원</button>
+          </div>
+          <ul id="ruleManagerList" class="space-y-1.5 max-h-72 overflow-y-auto pr-1">
+            <!-- JS 렌더링 -->
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       모달 5: 테마 색상 설정 모달
+  ========================================================== -->
+  <div id="modalTheme" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
+    <div class="card-bg w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden modal-box">
+      <div class="px-5 py-4 border-b border-theme flex items-center justify-between">
+        <h3 class="text-base font-bold">화면 테마 및 색상 설정</h3>
+        <button type="button" data-close-modal="modalTheme" class="p-1.5 rounded-xl hover:bg-white/10 text-muted cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-muted mb-1.5">배경 모드</label>
+          <div class="grid grid-cols-2 gap-2 p-1 rounded-xl surface-bg">
+            <button type="button" data-theme-mode="dark" class="theme-mode-btn py-2 rounded-lg text-xs font-bold cursor-pointer">다크 모드</button>
+            <button type="button" data-theme-mode="light" class="theme-mode-btn py-2 rounded-lg text-xs font-bold cursor-pointer">라이트 모드</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-muted mb-2">포인트 테마 프리셋</label>
+          <div id="themePresetGrid" class="grid grid-cols-2 gap-2">
+            <!-- JS 생성 -->
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-muted mb-1.5">직접 포인트 색상 선택</label>
+          <div class="flex items-center gap-2.5">
+            <input type="color" id="inputThemeColor" value="#8b5cf6" class="w-9 h-9 rounded-lg cursor-pointer bg-transparent border-0 p-0" />
+            <input type="text" id="inputThemeColorHex" maxlength="7" value="#8B5CF6" class="flex-1 px-3 py-2 rounded-xl surface-bg text-xs font-mono uppercase focus:outline-none" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       모달 6: 데이터 백업 / 복원 모달
+  ========================================================== -->
+  <div id="modalBackup" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
+    <div class="card-bg w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden modal-box">
+      <div class="px-5 py-4 border-b border-theme flex items-center justify-between">
+        <h3 class="text-base font-bold">PC 파일 백업 및 관리</h3>
+        <button type="button" data-close-modal="modalBackup" class="p-1.5 rounded-xl hover:bg-white/10 text-muted cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3">
+        <p class="text-xs text-muted leading-relaxed">
+          세션 일정과 회차별 후기, 완주 기록은 브라우저에 자동 저장됩니다. PC 파일로 백업해 두면 다른 컴퓨터에서도 그대로 불러올 수 있습니다.
+        </p>
+
+        <button type="button" id="btnExportJson" class="w-full py-2.5 px-4 rounded-xl btn-accent text-xs sm:text-sm font-bold cursor-pointer">
+          PC에 백업 파일 저장 (JSON)
+        </button>
+
+        <label class="w-full py-2.5 px-4 rounded-xl surface-bg hover:opacity-85 text-xs sm:text-sm font-bold flex items-center justify-center cursor-pointer">
+          백업 파일 불러오기 (JSON)
+          <input type="file" id="inputImportJson" accept=".json" class="hidden" />
+        </label>
+
+        <div class="pt-2 border-t border-theme">
+          <button type="button" id="btnClearAllSessions" class="w-full py-2 px-4 rounded-xl bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 text-xs font-bold cursor-pointer">
+            모든 세션 일정 초기화
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       모달 7: 💬 문의 및 버그 제보 모달
+  ========================================================== -->
+  <div id="modalSupport" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
+    <div class="card-bg w-full max-w-md rounded-2xl shadow-2xl overflow-hidden modal-box">
+      <div class="px-5 py-4 border-b border-theme flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <h3 class="text-base font-bold">💬 문의 및 버그 제보</h3>
+          <span class="app-version-badge px-1.5 py-0.5 rounded surface-bg font-mono text-[10px] font-bold text-muted">v1.0.0</span>
+        </div>
+        <button type="button" data-close-modal="modalSupport" class="p-1.5 rounded-xl hover:bg-white/10 text-muted cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <p class="text-xs sm:text-sm text-muted leading-relaxed">
+          캘린더 이용 중 오류(버그)를 발견하셨거나 기능 건의 및 문의 사항이 있다면 아래 연락처로 편하게 메시지를 보내주세요!
+        </p>
+
+        <!-- X (구 트위터) 바로가기 카드 -->
+        <a href="https://x.com/yomyoung_11037" target="_blank" rel="noopener noreferrer"
+           class="block p-3.5 rounded-xl surface-bg hover:opacity-90 transition border border-theme">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-black text-white flex items-center justify-center font-extrabold text-base shrink-0">
+                𝕏
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs text-muted font-semibold">X (구 트위터) DM 문의</div>
+                <div class="text-sm font-extrabold accent-text truncate">@yomyoung_11037</div>
+              </div>
+            </div>
+            <span class="px-3 py-1.5 rounded-lg btn-accent text-xs font-bold shrink-0">
+              바로가기 ↗
+            </span>
+          </div>
+        </a>
+
+        <!-- 디스코드 아이디 원클릭 복사 카드 -->
+        <div class="p-3.5 rounded-xl surface-bg border border-theme flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-indigo-500 text-white flex items-center justify-center font-extrabold text-base shrink-0">
+              💬
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs text-muted font-semibold">디스코드 (Discord) 문의</div>
+              <div class="text-sm font-extrabold font-mono truncate">yomyoung</div>
+            </div>
+          </div>
+          <button type="button" id="btnCopyDiscordId" class="px-3 py-1.5 rounded-lg card-bg hover:opacity-85 text-xs font-bold shrink-0 cursor-pointer">
+            📋 아이디 복사
+          </button>
+        </div>
+
+        <div class="pt-2 flex justify-end border-t border-theme">
+          <button type="button" data-close-modal="modalSupport" class="px-4 py-2 rounded-xl surface-bg text-xs font-bold cursor-pointer">
+            닫기
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       커스텀 확인 모달 & 토스트 메시지
+  ========================================================== -->
+  <div id="modalConfirm" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+    <div class="card-bg w-full max-w-sm rounded-2xl p-5 shadow-2xl modal-box">
+      <h4 id="confirmHeading" class="text-base font-bold mb-1.5">확인</h4>
+      <p id="confirmBody" class="text-xs sm:text-sm text-muted mb-5 leading-relaxed whitespace-pre-line">진행하시겠습니까?</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="btnConfirmCancel" class="px-3.5 py-2 rounded-xl surface-bg text-xs font-bold cursor-pointer">취소</button>
+        <button type="button" id="btnConfirmOk" class="px-4 py-2 rounded-xl btn-accent text-xs font-bold cursor-pointer">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastArea" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const APP_VERSION = 'v1.0.0';
+
+      const STORAGE_KEYS = {
+        SESSIONS: 'trpg_cal_sessions_v4',
+        RULES: 'trpg_cal_rules_v4',
+        THEME: 'trpg_cal_theme_v4'
+      };
+
+      const DEFAULT_AUTO_WEEKS = 52;
+
+      const DEFAULT_RULES = [
+        'CoC 7판',
+        '인세인',
+        '마기카로기아',
+        'D&D 5e',
+        '시노비가미',
+        '에모크로아',
+        '피아스코',
+        '기타'
+      ];
+
+      const SESSION_COLORS = [
+        '#8b5cf6', '#ec4899', '#f43f5e', '#f97316', '#eab308',
+        '#10b981', '#06b6d4', '#3b82f6', '#6366f1', '#64748b'
+      ];
+
+      const THEME_PRESETS = [
+        { name: '미스틱 퍼플', accent: '#8b5cf6' },
+        { name: '아케인 블루', accent: '#3b82f6' },
+        { name: '크림슨 블러드', accent: '#e11d48' },
+        { name: '에메랄드 포레스트', accent: '#10b981' },
+        { name: '앰버 골드', accent: '#d97706' },
+        { name: '로즈 쿼츠', accent: '#ec4899' }
+      ];
+
+      const app = {
+        viewDate: new Date(),
+        sessions: [],
+        rules: [...DEFAULT_RULES],
+        filterRule: 'ALL',
+        activeDetailId: null,
+        activeArchiveGroupKey: null,
+        formImage: '',
+        isFormWeekly: false,
+        selectedWeekdays: [],
+        editingOriginalSession: null,
+        theme: {
+          mode: 'dark',
+          accent: '#8b5cf6'
+        }
+      };
+
+      function safeGetStorage(key) {
+        try { return window.localStorage.getItem(key); } catch (e) { return null; }
+      }
+
+      function safeSetStorage(key, value) {
+        try {
+          window.localStorage.setItem(key, value);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function formatYMD(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function escapeHtml(str) {
+        if (!str) return '';
+        return String(str).replace(/[&<>"']/g, function (m) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+        });
+      }
+
+      function adjustHex(hex, amount) {
+        let col = hex.replace('#', '');
+        if (col.length === 3) col = col.split('').map(c => c + c).join('');
+        const num = parseInt(col, 16);
+        const r = Math.min(255, Math.max(0, (num >> 16) + amount));
+        const g = Math.min(255, Math.max(0, ((num >> 8) & 0xff) + amount));
+        const b = Math.min(255, Math.max(0, (num & 0xff) + amount));
+        return '#' + (b | (g << 8) | (r << 16)).toString(16).padStart(6, '0');
+      }
+
+      function hexToRgba(hex, alpha) {
+        let col = hex.replace('#', '');
+        if (col.length === 3) col = col.split('').map(c => c + c).join('');
+        const num = parseInt(col, 16);
+        return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
+      }
+
+      // 배포용 클린 초기화: 첫 접속 시 샘플 일정/완주 데이터 없이 빈 배열([])로 시작
+      function loadInitialData() {
+        document.querySelectorAll('.app-version-badge').forEach(el => {
+          el.textContent = APP_VERSION;
+        });
+
+        const savedTheme = safeGetStorage(STORAGE_KEYS.THEME);
+        if (savedTheme) {
+          try { app.theme = Object.assign(app.theme, JSON.parse(savedTheme)); } catch (e) {}
+        }
+
+        const savedRules = safeGetStorage(STORAGE_KEYS.RULES);
+        if (savedRules) {
+          try {
+            const parsed = JSON.parse(savedRules);
+            if (Array.isArray(parsed) && parsed.length > 0) app.rules = parsed;
+          } catch (e) {}
+        }
+
+        const savedSessions = safeGetStorage(STORAGE_KEYS.SESSIONS);
+        if (savedSessions !== null) {
+          try {
+            const parsed = JSON.parse(savedSessions);
+            if (Array.isArray(parsed)) app.sessions = parsed;
+          } catch (e) {}
+        } else {
+          app.sessions = [];
+          saveSessions();
+        }
+      }
+
+      function saveSessions() {
+        const ok = safeSetStorage(STORAGE_KEYS.SESSIONS, JSON.stringify(app.sessions));
+        if (!ok) {
+          showToast('저장 공간이 부족합니다. 이미지 용량을 줄여주세요.', 'error');
+        }
+      }
+
+      function saveRules() {
+        safeSetStorage(STORAGE_KEYS.RULES, JSON.stringify(app.rules));
+      }
+
+      function saveTheme() {
+        safeSetStorage(STORAGE_KEYS.THEME, JSON.stringify(app.theme));
+      }
+
+      function showToast(msg, type = 'info') {
+        const area = document.getElementById('toastArea');
+        const el = document.createElement('div');
+        el.className = 'px-4 py-2.5 rounded-xl card-bg shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2 modal-box pointer-events-auto';
+        const dotColor = type === 'error' ? '#f43f5e' : (type === 'gold' ? '#f59e0b' : 'var(--accent)');
+        el.innerHTML = `<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${dotColor}"></span><span>${escapeHtml(msg)}</span>`;
+        area.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.2s';
+          setTimeout(() => el.remove(), 220);
+        }, 2800);
+      }
+
+      function showConfirm(title, message, onYes, isDanger = false) {
+        const modal = document.getElementById('modalConfirm');
+        document.getElementById('confirmHeading').textContent = title;
+        document.getElementById('confirmBody').textContent = message;
+        const btnOk = document.getElementById('btnConfirmOk');
+        const btnCancel = document.getElementById('btnConfirmCancel');
+
+        if (isDanger) {
+          btnOk.className = 'px-4 py-2 rounded-xl bg-rose-500 text-white text-xs font-bold hover:bg-rose-600 cursor-pointer';
+        } else {
+          btnOk.className = 'px-4 py-2 rounded-xl btn-accent text-xs font-bold cursor-pointer';
+        }
+
+        modal.classList.remove('hidden');
+
+        function close() {
+          modal.classList.add('hidden');
+          btnOk.onclick = null;
+          btnCancel.onclick = null;
+        }
+
+        btnCancel.onclick = close;
+        btnOk.onclick = function () {
+          close();
+          onYes();
+        };
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.remove('hidden');
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.add('hidden');
+      }
+
+      // 테마 적용
+      function applyTheme() {
+        if (app.theme.mode === 'light') {
+          document.body.classList.add('light-mode');
+        } else {
+          document.body.classList.remove('light-mode');
+        }
+
+        const accent = app.theme.accent || '#8b5cf6';
+        const root = document.documentElement;
+        root.style.setProperty('--accent', accent);
+        root.style.setProperty('--accent-hover', adjustHex(accent, -18));
+        root.style.setProperty('--accent-soft', hexToRgba(accent, app.theme.mode === 'light' ? 0.14 : 0.2));
+
+        document.querySelectorAll('.theme-mode-btn').forEach(btn => {
+          if (btn.dataset.themeMode === app.theme.mode) {
+            btn.style.backgroundColor = 'var(--accent)';
+            btn.style.color = '#ffffff';
+          } else {
+            btn.style.backgroundColor = 'transparent';
+            btn.style.color = 'var(--text-secondary)';
+          }
+        });
+
+        document.getElementById('inputThemeColor').value = accent;
+        document.getElementById('inputThemeColorHex').value = accent.toUpperCase();
+      }
+
+      // 완주한 캠페인/시나리오 그룹 추출
+      function getCompletedCampaignGroups() {
+        const groupsMap = new Map();
+
+        app.sessions.forEach(s => {
+          const key = s.seriesId ? `series:${s.seriesId}` : `single:${s.id}`;
+          if (!groupsMap.has(key)) {
+            groupsMap.set(key, []);
+          }
+          groupsMap.get(key).push(s);
+        });
+
+        const completedGroups = [];
+
+        groupsMap.forEach((items, key) => {
+          const hasCompleted = items.some(item => item.completed === true);
+          if (!hasCompleted) return;
+
+          const sorted = [...items].sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`));
+          const first = sorted[0];
+          const last = sorted[sorted.length - 1];
+          const completedItem = [...sorted].reverse().find(i => i.completed) || last;
+          const bannerItem = sorted.find(i => i.image) || completedItem;
+          const reviewCount = sorted.filter(i => i.review && i.review.trim().length > 0).length;
+
+          completedGroups.push({
+            key,
+            title: completedItem.title || first.title,
+            rule: completedItem.rule || first.rule,
+            role: completedItem.role || first.role,
+            platform: completedItem.platform || first.platform,
+            members: completedItem.members || first.members,
+            color: completedItem.color || first.color || '#8b5cf6',
+            image: bannerItem.image || '',
+            startDate: first.date,
+            endDate: completedItem.date,
+            totalSessions: sorted.length,
+            reviewCount,
+            sessions: sorted
+          });
+        });
+
+        return completedGroups.sort((a, b) => b.endDate.localeCompare(a.endDate));
+      }
+
+      // 룰 드롭다운 동기화
+      function syncRuleDropdowns(selectedRuleInForm = null) {
+        const filterSelect = document.getElementById('filterRuleSelect');
+        const currentFilter = app.filterRule;
+        const allRules = [...new Set([...app.rules, ...app.sessions.map(s => s.rule).filter(Boolean)])];
+
+        filterSelect.innerHTML = `<option value="ALL">모든 룰 보기 (${app.sessions.length})</option>` +
+          allRules.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
+
+        if (allRules.includes(currentFilter) || currentFilter === 'ALL') {
+          filterSelect.value = currentFilter;
+        } else {
+          app.filterRule = 'ALL';
+          filterSelect.value = 'ALL';
+        }
+
+        const formSelect = document.getElementById('selectRule');
+        const prevVal = selectedRuleInForm !== null ? selectedRuleInForm : formSelect.value;
+        const options = [...app.rules];
+        if (prevVal && !options.includes(prevVal)) options.unshift(prevVal);
+
+        formSelect.innerHTML = options.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
+        if (prevVal && options.includes(prevVal)) formSelect.value = prevVal;
+      }
+
+      // 캘린더 렌더링
+      function renderCalendar() {
+        const year = app.viewDate.getFullYear();
+        const month = app.viewDate.getMonth();
+        document.getElementById('calendarTitle').textContent = `${year}년 ${month + 1}월`;
+
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const prevMonthDays = new Date(year, month, 0).getDate();
+        const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+        const todayStr = formatYMD(new Date());
+
+        const filtered = app.filterRule === 'ALL'
+          ? app.sessions
+          : app.sessions.filter(s => s.rule === app.filterRule);
+
+        const grid = document.getElementById('calendarGrid');
+        let html = '';
+
+        for (let i = 0; i < totalCells; i++) {
+          let dayNum = 0;
+          let dateStr = '';
+          let isCurrentMonth = true;
+
+          if (i < firstDay) {
+            dayNum = prevMonthDays - firstDay + i + 1;
+            dateStr = formatYMD(new Date(year, month - 1, dayNum));
+            isCurrentMonth = false;
+          } else if (i >= firstDay + daysInMonth) {
+            dayNum = i - (firstDay + daysInMonth) + 1;
+            dateStr = formatYMD(new Date(year, month + 1, dayNum));
+            isCurrentMonth = false;
+          } else {
+            dayNum = i - firstDay + 1;
+            dateStr = formatYMD(new Date(year, month, dayNum));
+          }
+
+          const isToday = dateStr === todayStr;
+          const dow = i % 7;
+          const items = filtered
+            .filter(s => s.date === dateStr)
+            .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+          let dayBadgeClass = 'w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ';
+          if (isToday) dayBadgeClass += 'btn-accent';
+          else if (!isCurrentMonth) dayBadgeClass += 'opacity-35';
+          else if (dow === 0) dayBadgeClass += 'text-rose-400';
+          else if (dow === 6) dayBadgeClass += 'text-sky-400';
+
+          html += `
+            <div data-cell-date="${dateStr}" class="calendar-cell p-1.5 sm:p-2 flex flex-col gap-1 cursor-pointer group ${!isCurrentMonth ? 'opacity-70' : ''}">
+              <div class="flex items-center justify-between">
+                <span class="${dayBadgeClass}">${dayNum}</span>
+                <span class="opacity-0 group-hover:opacity-100 text-xs font-bold text-muted px-1">+</span>
+              </div>
+              <div class="flex flex-col gap-1 overflow-y-auto max-h-[96px]">
+                ${items.map(s => {
+                  const color = s.color || '#8b5cf6';
+                  const hasReview = Boolean(s.review && s.review.trim().length > 0);
+                  const tint = s.completed
+                    ? 'rgba(245, 158, 11, 0.22)'
+                    : hexToRgba(color, app.theme.mode === 'light' ? 0.14 : 0.24);
+                  const borderLeft = s.completed ? '#f59e0b' : color;
+                  const borderAll = s.completed ? 'rgba(245, 158, 11, 0.65)' : hexToRgba(color, 0.45);
+                  const prefixIcon = s.completed ? '🏆 ' : (s.seriesId ? '🔁 ' : '');
+
+                  return `
+                    <div data-session-id="${s.id}"
+                      class="cal-session-pill rounded-lg px-1.5 py-1 flex items-center gap-1.5 overflow-hidden border transition hover:brightness-110"
+                      style="background-color:${tint}; border-color:${borderAll}; border-left:3px solid ${borderLeft};">
+                      ${s.image ? `<img src="${s.image}" alt="" class="w-4 h-4 rounded object-cover shrink-0" />` : ''}
+                      <div class="min-w-0 flex-1">
+                        <div class="text-[11px] font-bold truncate leading-tight flex items-center justify-between gap-1">
+                          <span class="truncate">${prefixIcon}${escapeHtml(s.title)}</span>
+                          ${hasReview ? '<span class="shrink-0 text-[10px]" title="세션 후기 작성됨">📝</span>' : ''}
+                        </div>
+                        <div class="text-[10px] opacity-80 truncate hidden sm:block">
+                          ${s.completed ? '완주! · ' : (s.time ? s.time + ' · ' : '')}${escapeHtml((s.rule || '').split(' ')[0])}
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        grid.innerHTML = html;
+      }
+
+      // 사이드바 및 상단 배지 렌더링
+      function renderSidebar() {
+        const year = app.viewDate.getFullYear();
+        const month = app.viewDate.getMonth();
+        const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+        const todayStr = formatYMD(new Date());
+
+        const monthItems = app.sessions.filter(s => s.date && s.date.startsWith(prefix));
+        const upcomingCount = monthItems.filter(s => s.date >= todayStr && !s.completed).length;
+        const reviewedOrCompleted = monthItems.filter(s => s.completed || (s.review && s.review.trim())).length;
+
+        const completedGroups = getCompletedCampaignGroups();
+        document.getElementById('headerCompletedBadge').textContent = completedGroups.length;
+        document.getElementById('sidebarArchiveCount').textContent = `${completedGroups.length}편 →`;
+
+        document.getElementById('statMonthTotal').textContent = `총 ${monthItems.length}건`;
+        document.getElementById('statUpcomingCount').textContent = upcomingCount;
+        document.getElementById('statReviewCount').textContent = reviewedOrCompleted;
+
+        const upcoming = app.sessions
+          .filter(s => s.date >= todayStr && !s.completed)
+          .sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`))
+          .slice(0, 12);
+
+        const listEl = document.getElementById('upcomingList');
+        if (upcoming.length === 0) {
+          listEl.innerHTML = `<div class="py-10 text-center text-xs text-muted">다가오는 세션 일정이 없습니다.<br/>캘린더의 날짜를 눌러 일정을 등록해보세요!</div>`;
+          return;
+        }
+
+        const todayObj = new Date(todayStr + 'T00:00:00');
+        listEl.innerHTML = upcoming.map(s => {
+          const targetObj = new Date(s.date + 'T00:00:00');
+          const diff = Math.round((targetObj - todayObj) / 86400000);
+          const dday = diff === 0 ? 'D-DAY' : `D-${diff}`;
+          const color = s.color || '#8b5cf6';
+          const hasReview = Boolean(s.review && s.review.trim());
+
+          return `
+            <div data-session-id="${s.id}" class="sidebar-session-card rounded-xl surface-bg overflow-hidden cursor-pointer hover:opacity-90 transition">
+              ${s.image ? `
+                <div class="h-20 w-full relative">
+                  <img src="${s.image}" alt="" class="w-full h-full object-cover" />
+                  <span class="absolute top-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-extrabold text-white" style="background-color:${color};">${dday}</span>
+                </div>
+              ` : ''}
+              <div class="p-3" style="border-left: 4px solid ${color};">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="text-[11px] font-semibold text-muted">${s.date} ${s.time || ''}</span>
+                  ${!s.image ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold text-white" style="background-color:${color};">${dday}</span>` : ''}
+                </div>
+                <div class="text-xs sm:text-sm font-bold truncate mb-1">
+                  ${s.seriesId ? '🔁 ' : ''}${escapeHtml(s.title)} ${hasReview ? '📝' : ''}
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-muted">
+                  <span class="truncate">${escapeHtml(s.rule || '룰 미지정')}</span>
+                  <span class="px-1.5 py-0.5 rounded card-bg font-bold shrink-0">${escapeHtml(s.role || 'PL')}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function refreshUI() {
+        syncRuleDropdowns();
+        renderCalendar();
+        renderSidebar();
+      }
+
+      // 진행 주기 토글 상태 업데이트
+      function setFormRepeatMode(isWeekly) {
+        app.isFormWeekly = isWeekly;
+        const btnSingle = document.getElementById('btnModeSingle');
+        const btnWeekly = document.getElementById('btnModeWeekly');
+        const panel = document.getElementById('recurringOptionsPanel');
+        const editScopeBox = document.getElementById('editScopeBox');
+        const turnOffNotice = document.getElementById('turnOffRepeatNotice');
+        const labelStartDate = document.getElementById('labelStartDate');
+        const orig = app.editingOriginalSession;
+
+        if (isWeekly) {
+          btnWeekly.style.backgroundColor = 'var(--accent)';
+          btnWeekly.style.color = '#ffffff';
+          btnSingle.style.backgroundColor = 'transparent';
+          btnSingle.style.color = 'var(--text-secondary)';
+
+          panel.classList.remove('hidden');
+          turnOffNotice.classList.add('hidden');
+          labelStartDate.innerHTML = '반복 시작(기준) 날짜 <span class="text-rose-400">*</span>';
+
+          if (orig && orig.seriesId) {
+            editScopeBox.classList.remove('hidden');
+          } else {
+            editScopeBox.classList.add('hidden');
+          }
+        } else {
+          btnSingle.style.backgroundColor = 'var(--accent)';
+          btnSingle.style.color = '#ffffff';
+          btnWeekly.style.backgroundColor = 'transparent';
+          btnWeekly.style.color = 'var(--text-secondary)';
+
+          panel.classList.add('hidden');
+          labelStartDate.innerHTML = '진행 날짜 <span class="text-rose-400">*</span>';
+
+          if (orig && orig.seriesId) {
+            turnOffNotice.classList.remove('hidden');
+          } else {
+            turnOffNotice.classList.add('hidden');
+          }
+        }
+      }
+
+      // 세션 등록/수정 모달 열기
+      function openSessionFormModal(session = null, defaultDate = null) {
+        const form = document.getElementById('sessionForm');
+        form.reset();
+        app.formImage = '';
+        app.editingOriginalSession = session ? Object.assign({}, session) : null;
+        updateFormImagePreview('');
+        document.getElementById('inlineRuleRow').classList.add('hidden');
+
+        if (session) {
+          document.getElementById('formModalHeading').textContent = 'TRPG 세션 일정 수정';
+          document.getElementById('editSessionId').value = session.id;
+
+          document.getElementById('inputTitle').value = session.title || '';
+          document.getElementById('inputDate').value = session.date || formatYMD(new Date());
+          document.getElementById('inputTime').value = session.time || '20:00';
+          syncRuleDropdowns(session.rule || app.rules[0] || '');
+          document.getElementById('inputPlatform').value = session.platform || '';
+          document.getElementById('selectRole').value = session.role || 'PL';
+          document.getElementById('inputMembers').value = session.members || '';
+          document.getElementById('inputNotes').value = session.notes || '';
+          setFormColor(session.color || '#8b5cf6');
+
+          if (session.image) {
+            app.formImage = session.image;
+            if (session.image.startsWith('http')) {
+              document.getElementById('inputImageUrl').value = session.image;
+            }
+            updateFormImagePreview(session.image);
+          }
+
+          const isSeries = Boolean(session.seriesId);
+          if (isSeries) {
+            if (Array.isArray(session.repeatWeekdays) && session.repeatWeekdays.length > 0) {
+              app.selectedWeekdays = [...session.repeatWeekdays];
+            } else {
+              const seriesDays = [...new Set(
+                app.sessions
+                  .filter(s => s.seriesId === session.seriesId)
+                  .map(s => new Date(s.date + 'T00:00:00').getDay())
+              )];
+              app.selectedWeekdays = seriesDays.length > 0
+                ? seriesDays
+                : [new Date(session.date + 'T00:00:00').getDay()];
+            }
+          } else {
+            app.selectedWeekdays = [new Date(session.date + 'T00:00:00').getDay()];
+          }
+
+          updateWeekdayButtonsUI();
+          setFormRepeatMode(isSeries);
+        } else {
+          document.getElementById('formModalHeading').textContent = '새 TRPG 세션 등록';
+          document.getElementById('editSessionId').value = '';
+
+          const initDate = defaultDate || formatYMD(new Date());
+          document.getElementById('inputDate').value = initDate;
+          document.getElementById('inputTime').value = '20:00';
+          syncRuleDropdowns(app.rules[0] || '');
+          setFormColor(app.theme.accent || '#8b5cf6');
+
+          const dayIdx = new Date(initDate + 'T00:00:00').getDay();
+          app.selectedWeekdays = [dayIdx];
+          updateWeekdayButtonsUI();
+          setFormRepeatMode(false);
+        }
+
+        openModal('modalSessionForm');
+      }
+
+      function setFormColor(hex) {
+        document.getElementById('inputSessionColor').value = hex;
+        document.getElementById('labelSessionColorHex').textContent = hex.toUpperCase();
+        document.querySelectorAll('.color-swatch').forEach(btn => {
+          if (btn.dataset.color.toLowerCase() === hex.toLowerCase()) {
+            btn.style.outline = '2px solid #ffffff';
+            btn.style.transform = 'scale(1.15)';
+          } else {
+            btn.style.outline = 'none';
+            btn.style.transform = 'scale(1)';
+          }
+        });
+      }
+
+      function updateFormImagePreview(src) {
+        const box = document.getElementById('imagePreviewBox');
+        const img = document.getElementById('imgPreview');
+        if (src) {
+          img.src = src;
+          box.classList.remove('hidden');
+        } else {
+          img.src = '';
+          box.classList.add('hidden');
+        }
+      }
+
+      function updateWeekdayButtonsUI() {
+        document.querySelectorAll('.weekday-btn').forEach(btn => {
+          const w = Number(btn.dataset.weekday);
+          if (app.selectedWeekdays.includes(w)) {
+            btn.style.backgroundColor = 'var(--accent)';
+            btn.style.color = '#ffffff';
+            btn.style.borderColor = 'var(--accent)';
+          } else {
+            btn.style.backgroundColor = 'transparent';
+            btn.style.borderColor = 'var(--border-color)';
+            btn.style.color = w === 0 ? '#fb7185' : (w === 6 ? '#38bdf8' : 'var(--text-primary)');
+          }
+        });
+      }
+
+      function generateWeeklyDatesFrom(startDateStr, weekdays) {
+        if (!startDateStr || !weekdays || weekdays.length === 0) return [];
+        const start = new Date(startDateStr + 'T00:00:00');
+        const end = new Date(start);
+        end.setDate(start.getDate() + DEFAULT_AUTO_WEEKS * 7 - 1);
+
+        const dates = [];
+        const cur = new Date(start);
+        while (cur <= end) {
+          if (weekdays.includes(cur.getDay())) {
+            dates.push(formatYMD(cur));
+          }
+          cur.setDate(cur.getDate() + 1);
+        }
+        return dates;
+      }
+
+      // 상세 보기 모달 열기
+      function openDetailModal(sessionId) {
+        const session = app.sessions.find(s => s.id === sessionId);
+        if (!session) return;
+        app.activeDetailId = sessionId;
+
+        const imgEl = document.getElementById('detailImg');
+        const colorBanner = document.getElementById('detailColorBanner');
+
+        if (session.image) {
+          imgEl.src = session.image;
+          imgEl.classList.remove('hidden');
+          colorBanner.classList.add('hidden');
+        } else {
+          imgEl.classList.add('hidden');
+          colorBanner.classList.remove('hidden');
+          const c1 = session.color || '#8b5cf6';
+          colorBanner.style.background = `linear-gradient(135deg, ${c1}, ${adjustHex(c1, -45)})`;
+        }
+
+        document.getElementById('detailBadgeRule').textContent = session.rule || 'TRPG';
+        document.getElementById('detailBadgeRole').textContent = session.role || 'PL';
+        document.getElementById('detailHeading').textContent = session.title;
+        document.getElementById('detailDateTime').textContent = `${session.date} ${session.time || ''}`;
+        document.getElementById('detailPlatform').textContent = session.platform || '미정';
+        document.getElementById('detailMembers').textContent = session.members || '등록된 멤버 없음';
+        document.getElementById('detailNotes').textContent = session.notes || '등록된 메모가 없습니다.';
+
+        const reviewInput = document.getElementById('inputSessionReview');
+        const reviewStatus = document.getElementById('reviewSavedStatus');
+        reviewInput.value = session.review || '';
+        reviewStatus.textContent = (session.review && session.review.trim()) ? '✅ 후기 저장됨' : '미작성';
+
+        const seriesBadge = document.getElementById('detailBadgeSeries');
+        const btnDeleteSeries = document.getElementById('btnDeleteSeries');
+        if (session.seriesId) {
+          seriesBadge.classList.remove('hidden');
+          btnDeleteSeries.classList.remove('hidden');
+        } else {
+          seriesBadge.classList.add('hidden');
+          btnDeleteSeries.classList.add('hidden');
+        }
+
+        const completedBadge = document.getElementById('detailBadgeCompleted');
+        const btnComplete = document.getElementById('btnCompleteCampaign');
+        const bannerTitle = document.getElementById('completeBannerTitle');
+        const bannerDesc = document.getElementById('completeBannerDesc');
+
+        if (session.completed) {
+          completedBadge.classList.remove('hidden');
+          bannerTitle.textContent = '🏆 이 세션에서 캠페인을 완주했습니다!';
+          bannerDesc.textContent = '상단 [🏆 완주 목록]에서 전체 회차 후기를 모아볼 수 있습니다.';
+          btnComplete.textContent = '완주 취소';
+          btnComplete.className = 'px-3.5 py-2 rounded-xl card-bg text-xs font-bold hover:opacity-85 shrink-0 cursor-pointer';
+        } else {
+          completedBadge.classList.add('hidden');
+          bannerTitle.textContent = '시나리오 엔딩을 보셨나요?';
+          bannerDesc.textContent = '완주 처리 시 이 날짜 이후에 잡힌 반복 일정이 전부 취소됩니다.';
+          btnComplete.textContent = '🏆 완주!';
+          btnComplete.className = 'px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 text-gray-950 font-extrabold text-xs sm:text-sm shadow-md hover:brightness-105 shrink-0 cursor-pointer';
+        }
+
+        openModal('modalSessionDetail');
+      }
+
+      // 완주 목록 & 후기 아카이브 렌더링
+      function openArchiveModal(directGroupKey = null) {
+        if (directGroupKey) {
+          renderArchiveDetailView(directGroupKey);
+        } else {
+          renderArchiveListView();
+        }
+        openModal('modalArchive');
+      }
+
+      function renderArchiveListView() {
+        app.activeArchiveGroupKey = null;
+        document.getElementById('archiveModalTitle').innerHTML = '<span>🏆 완주한 시나리오 목록</span>';
+        document.getElementById('btnArchiveBack').classList.add('hidden');
+        document.getElementById('btnCopyAllReviews').classList.add('hidden');
+        document.getElementById('archiveGridView').classList.remove('hidden');
+        document.getElementById('archiveDetailView').classList.add('hidden');
+
+        const groups = getCompletedCampaignGroups();
+        const grid = document.getElementById('archiveCampaignGrid');
+
+        if (groups.length === 0) {
+          grid.innerHTML = `
+            <div class="col-span-full py-14 text-center space-y-2">
+              <div class="text-3xl">🏆</div>
+              <div class="text-sm font-bold">아직 완주한 시나리오가 없습니다.</div>
+              <p class="text-xs text-muted leading-relaxed">
+                세션 상세 화면에서 엔딩을 본 날짜의 <strong>[🏆 완주!]</strong> 버튼을 누르면<br/>
+                이곳에 완주한 시나리오와 모든 회차 후기가 자동으로 정리됩니다!
+              </p>
+            </div>
+          `;
+          return;
+        }
+
+        grid.innerHTML = groups.map(g => {
+          const c1 = g.color || '#8b5cf6';
+          const periodText = g.startDate === g.endDate ? g.endDate : `${g.startDate} ~ ${g.endDate}`;
+
+          return `
+            <div data-archive-key="${escapeHtml(g.key)}" class="archive-campaign-card rounded-2xl surface-bg overflow-hidden cursor-pointer hover:ring-2 hover:ring-amber-400/60 transition flex flex-col">
+              <div class="h-28 w-full relative overflow-hidden">
+                ${g.image
+                  ? `<img src="${g.image}" alt="" class="w-full h-full object-cover" />`
+                  : `<div class="w-full h-full" style="background: linear-gradient(135deg, ${c1}, ${adjustHex(c1, -45)});"></div>`
+                }
+                <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent"></div>
+                <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-amber-400 text-gray-950 text-[11px] font-extrabold shadow">
+                  🏆 완주
+                </span>
+                <div class="absolute bottom-2.5 left-3.5 right-3.5 text-white">
+                  <div class="text-[11px] opacity-85 font-semibold truncate">${escapeHtml(g.rule || 'TRPG')}</div>
+                  <div class="text-sm sm:text-base font-extrabold truncate">${escapeHtml(g.title)}</div>
+                </div>
+              </div>
+
+              <div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
+                  <span class="px-2 py-0.5 rounded-md card-bg font-semibold">📅 ${periodText}</span>
+                  <span class="px-2 py-0.5 rounded-md card-bg font-semibold">🎲 총 ${g.totalSessions}회차</span>
+                  <span class="px-2 py-0.5 rounded-md accent-soft-bg font-bold">📝 후기 ${g.reviewCount}개</span>
+                </div>
+                <div class="text-xs font-bold text-amber-400 flex items-center justify-between pt-1 border-t border-theme">
+                  <span>회차별 후기 모아보기</span>
+                  <span>열기 →</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderArchiveDetailView(groupKey) {
+        const groups = getCompletedCampaignGroups();
+        const group = groups.find(g => g.key === groupKey);
+        if (!group) {
+          renderArchiveListView();
+          return;
+        }
+
+        app.activeArchiveGroupKey = groupKey;
+        document.getElementById('archiveModalTitle').innerHTML = `<span>🏆 ${escapeHtml(group.title)}</span>`;
+        document.getElementById('btnArchiveBack').classList.remove('hidden');
+        document.getElementById('btnCopyAllReviews').classList.remove('hidden');
+        document.getElementById('archiveGridView').classList.add('hidden');
+        document.getElementById('archiveDetailView').classList.remove('hidden');
+
+        const c1 = group.color || '#8b5cf6';
+        const periodText = group.startDate === group.endDate ? group.endDate : `${group.startDate} ~ ${group.endDate}`;
+
+        document.getElementById('archiveCampaignHero').innerHTML = `
+          <div class="relative h-36 w-full overflow-hidden">
+            ${group.image
+              ? `<img src="${group.image}" alt="" class="w-full h-full object-cover" />`
+              : `<div class="w-full h-full" style="background: linear-gradient(135deg, ${c1}, ${adjustHex(c1, -45)});"></div>`
+            }
+            <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent"></div>
+            <div class="absolute bottom-3.5 left-5 right-5 text-white">
+              <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                <span class="px-2 py-0.5 rounded-md bg-amber-400 text-gray-950 text-[11px] font-extrabold">🏆 완주 기념 아카이브</span>
+                <span class="px-2 py-0.5 rounded-md bg-white/20 text-[11px] font-bold">${escapeHtml(group.rule || 'TRPG')}</span>
+                <span class="px-2 py-0.5 rounded-md bg-black/50 text-[11px] font-bold">${escapeHtml(group.role || 'PL')}</span>
+              </div>
+              <h4 class="text-lg sm:text-xl font-extrabold">${escapeHtml(group.title)}</h4>
+            </div>
+          </div>
+          <div class="p-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div class="p-2.5 rounded-xl card-bg">
+              <div class="text-muted text-[11px]">진행 기간 / 회차</div>
+              <div class="font-bold mt-0.5">${periodText} (총 ${group.totalSessions}회)</div>
+            </div>
+            <div class="p-2.5 rounded-xl card-bg">
+              <div class="text-muted text-[11px]">플랫폼</div>
+              <div class="font-bold mt-0.5 truncate">${escapeHtml(group.platform || '미정')}</div>
+            </div>
+            <div class="p-2.5 rounded-xl card-bg">
+              <div class="text-muted text-[11px]">함께한 멤버</div>
+              <div class="font-bold mt-0.5 truncate">${escapeHtml(group.members || '-')}</div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('archiveTimelineCount').textContent = `(총 ${group.totalSessions}회차 중 ${group.reviewCount}개 작성됨)`;
+
+        const timelineEl = document.getElementById('archiveTimelineList');
+        timelineEl.innerHTML = group.sessions.map((s, idx) => {
+          const hasReview = Boolean(s.review && s.review.trim());
+          return `
+            <div data-open-session-from-archive="${s.id}" class="archive-timeline-item p-4 rounded-2xl surface-bg hover:opacity-95 cursor-pointer transition border-l-4" style="border-left-color: ${s.completed ? '#f59e0b' : c1};">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-lg text-xs font-extrabold ${s.completed ? 'bg-amber-400 text-gray-950' : 'accent-soft-bg'}">
+                    ${idx + 1}회차 ${s.completed ? '· 🏆 엔딩 완주' : ''}
+                  </span>
+                  <span class="text-xs font-bold text-muted">${s.date} ${s.time || ''}</span>
+                </div>
+                <span class="text-[11px] accent-text font-semibold hover:underline">후기 편집 ✎</span>
+              </div>
+
+              ${hasReview
+                ? `<p class="text-xs sm:text-sm leading-relaxed whitespace-pre-line">${escapeHtml(s.review)}</p>`
+                : `<p class="text-xs text-muted italic">작성된 세션 후기가 없습니다. 클릭하여 후기를 추가할 수 있습니다.</p>`
+              }
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 클립보드 복사 유틸리티
+      function copyTextToClipboard(text, successMsg = '클립보드에 복사되었습니다!') {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg);
+        } catch (err) {
+          showToast('복사에 실패했습니다.', 'error');
+        }
+        textarea.remove();
+      }
+
+      // 룰 관리 리스트 렌더링
+      function renderRuleManagerList() {
+        const ul = document.getElementById('ruleManagerList');
+        if (app.rules.length === 0) {
+          ul.innerHTML = `<li class="text-xs text-muted text-center py-6">등록된 룰이 없습니다.</li>`;
+          return;
+        }
+        ul.innerHTML = app.rules.map((r, idx) => `
+          <li class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl surface-bg">
+            <span class="text-xs sm:text-sm font-medium truncate">${escapeHtml(r)}</span>
+            <button type="button" data-del-rule-idx="${idx}" class="px-2 py-1 rounded-lg text-rose-400 hover:bg-rose-500/15 text-xs font-bold cursor-pointer">삭제</button>
+          </li>
+        `).join('');
+      }
+
+      function addCustomRule(name) {
+        const trimmed = name.trim();
+        if (!trimmed) return false;
+        if (app.rules.includes(trimmed)) {
+          showToast('이미 목록에 존재하는 룰입니다.', 'error');
+          return false;
+        }
+        app.rules.unshift(trimmed);
+        saveRules();
+        syncRuleDropdowns(trimmed);
+        renderRuleManagerList();
+        return true;
+      }
+
+      function buildStaticUI() {
+        const swatchList = document.getElementById('colorSwatchList');
+        swatchList.innerHTML = SESSION_COLORS.map(c => `
+          <button type="button" data-color="${c}" class="color-swatch w-6 h-6 rounded-full cursor-pointer transition" style="background-color:${c};"></button>
+        `).join('');
+
+        const presetGrid = document.getElementById('themePresetGrid');
+        presetGrid.innerHTML = THEME_PRESETS.map(p => `
+          <button type="button" data-preset-accent="${p.accent}" class="theme-preset-btn flex items-center gap-2 p-2.5 rounded-xl surface-bg hover:opacity-85 text-left cursor-pointer">
+            <span class="w-4 h-4 rounded-full shrink-0" style="background-color:${p.accent};"></span>
+            <span class="text-xs font-semibold truncate">${p.name}</span>
+          </button>
+        `).join('');
+      }
+
+      function bindAllEvents() {
+        // 상단 헤더 및 푸터 버튼
+        document.getElementById('btnNewSession').addEventListener('click', () => openSessionFormModal());
+        document.getElementById('btnOpenArchiveModal').addEventListener('click', () => openArchiveModal());
+        document.getElementById('btnSidebarOpenArchive').addEventListener('click', () => openArchiveModal());
+        document.getElementById('btnOpenRuleModal').addEventListener('click', () => {
+          renderRuleManagerList();
+          openModal('modalRuleManager');
+        });
+        document.getElementById('btnOpenThemeModal').addEventListener('click', () => openModal('modalTheme'));
+        document.getElementById('btnOpenBackupModal').addEventListener('click', () => openModal('modalBackup'));
+        document.getElementById('btnOpenSupportModal').addEventListener('click', () => openModal('modalSupport'));
+        document.getElementById('btnFooterSupport').addEventListener('click', () => openModal('modalSupport'));
+
+        // 디스코드 아이디 복사
+        document.getElementById('btnCopyDiscordId').addEventListener('click', () => {
+          copyTextToClipboard('yomyoung', '💬 디스코드 아이디(yomyoung)가 복사되었습니다!');
+        });
+
+        // 모달 닫기 버튼 공통
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+          btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+        });
+
+        // 캘린더 월 이동 & 필터
+        document.getElementById('btnPrevMonth').addEventListener('click', () => {
+          app.viewDate = new Date(app.viewDate.getFullYear(), app.viewDate.getMonth() - 1, 1);
+          renderCalendar();
+          renderSidebar();
+        });
+        document.getElementById('btnNextMonth').addEventListener('click', () => {
+          app.viewDate = new Date(app.viewDate.getFullYear(), app.viewDate.getMonth() + 1, 1);
+          renderCalendar();
+          renderSidebar();
+        });
+        document.getElementById('btnToday').addEventListener('click', () => {
+          app.viewDate = new Date();
+          renderCalendar();
+          renderSidebar();
+        });
+        document.getElementById('filterRuleSelect').addEventListener('change', (e) => {
+          app.filterRule = e.target.value;
+          renderCalendar();
+        });
+
+        // 캘린더 날짜 및 세션 클릭 위임
+        document.getElementById('calendarGrid').addEventListener('click', (e) => {
+          const pill = e.target.closest('.cal-session-pill');
+          if (pill) {
+            e.stopPropagation();
+            openDetailModal(pill.dataset.sessionId);
+            return;
+          }
+          const cell = e.target.closest('[data-cell-date]');
+          if (cell) {
+            openSessionFormModal(null, cell.dataset.cellDate);
+          }
+        });
+
+        // 우측 사이드바 세션 카드 클릭
+        document.getElementById('upcomingList').addEventListener('click', (e) => {
+          const card = e.target.closest('.sidebar-session-card');
+          if (card) openDetailModal(card.dataset.sessionId);
+        });
+
+        // 진행 주기 토글 (단일 일정 / 매주 반복)
+        document.getElementById('btnModeSingle').addEventListener('click', () => setFormRepeatMode(false));
+        document.getElementById('btnModeWeekly').addEventListener('click', () => setFormRepeatMode(true));
+
+        // 요일 버튼
+        document.getElementById('weekdayButtons').addEventListener('click', (e) => {
+          const btn = e.target.closest('.weekday-btn');
+          if (!btn) return;
+          const w = Number(btn.dataset.weekday);
+          if (app.selectedWeekdays.includes(w)) {
+            if (app.selectedWeekdays.length > 1) {
+              app.selectedWeekdays = app.selectedWeekdays.filter(d => d !== w);
+            } else {
+              showToast('최소 1개 이상의 요일을 선택해야 합니다.', 'error');
+            }
+          } else {
+            app.selectedWeekdays.push(w);
+          }
+          updateWeekdayButtonsUI();
+        });
+
+        // 날짜 변경 시 신규 등록일 때 요일 자동 동기화
+        document.getElementById('inputDate').addEventListener('change', (e) => {
+          if (!document.getElementById('editSessionId').value && e.target.value) {
+            const dow = new Date(e.target.value + 'T00:00:00').getDay();
+            app.selectedWeekdays = [dow];
+            updateWeekdayButtonsUI();
+          }
+        });
+
+        // 인라인 새 룰 추가
+        document.getElementById('btnToggleInlineRule').addEventListener('click', () => {
+          const row = document.getElementById('inlineRuleRow');
+          row.classList.toggle('hidden');
+          if (!row.classList.contains('hidden')) {
+            document.getElementById('inputInlineRuleName').focus();
+          }
+        });
+
+        document.getElementById('btnSaveInlineRule').addEventListener('click', () => {
+          const input = document.getElementById('inputInlineRuleName');
+          const val = input.value.trim();
+          if (addCustomRule(val)) {
+            input.value = '';
+            document.getElementById('inlineRuleRow').classList.add('hidden');
+            showToast(`'${val}' 룰이 추가되었습니다.`);
+          }
+        });
+
+        // 대표 색상 스와치 & 피커
+        document.getElementById('colorSwatchList').addEventListener('click', (e) => {
+          const btn = e.target.closest('.color-swatch');
+          if (btn) setFormColor(btn.dataset.color);
+        });
+        document.getElementById('inputSessionColor').addEventListener('input', (e) => setFormColor(e.target.value));
+
+        // 이미지 업로드 & URL & 제거
+        document.getElementById('inputImageFile').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            const img = new Image();
+            img.onload = function () {
+              const canvas = document.createElement('canvas');
+              const MAX_W = 800;
+              const scale = Math.min(1, MAX_W / img.width);
+              canvas.width = img.width * scale;
+              canvas.height = img.height * scale;
+              canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+              app.formImage = canvas.toDataURL('image/jpeg', 0.8);
+              document.getElementById('inputImageUrl').value = '';
+              updateFormImagePreview(app.formImage);
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+
+        document.getElementById('inputImageUrl').addEventListener('input', (e) => {
+          app.formImage = e.target.value.trim();
+          updateFormImagePreview(app.formImage);
+        });
+
+        document.getElementById('btnRemoveImage').addEventListener('click', () => {
+          app.formImage = '';
+          document.getElementById('inputImageFile').value = '';
+          document.getElementById('inputImageUrl').value = '';
+          updateFormImagePreview('');
+        });
+
+        // 세션 폼 저장
+        document.getElementById('sessionForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const editId = document.getElementById('editSessionId').value;
+          const isWeekly = app.isFormWeekly;
+          const weekdaysSorted = [...app.selectedWeekdays].sort((a, b) => a - b);
+
+          const baseData = {
+            title: document.getElementById('inputTitle').value.trim(),
+            date: document.getElementById('inputDate').value,
+            time: document.getElementById('inputTime').value,
+            rule: document.getElementById('selectRule').value,
+            platform: document.getElementById('inputPlatform').value.trim(),
+            role: document.getElementById('selectRole').value,
+            members: document.getElementById('inputMembers').value.trim(),
+            color: document.getElementById('inputSessionColor').value,
+            image: app.formImage || '',
+            notes: document.getElementById('inputNotes').value.trim()
+          };
+
+          if (!editId) {
+            if (isWeekly) {
+              const dates = generateWeeklyDatesFrom(baseData.date, weekdaysSorted);
+              const seriesId = 'series-' + Date.now();
+              dates.forEach((d, idx) => {
+                app.sessions.push(Object.assign({}, baseData, {
+                  id: `sess-${Date.now()}-${idx}`,
+                  date: d,
+                  seriesId,
+                  repeatWeekdays: weekdaysSorted,
+                  review: '',
+                  completed: false
+                }));
+              });
+              showToast('매주 반복 일정이 등록되었습니다. (완주 시 이후 일정 자동 취소)');
+            } else {
+              app.sessions.push(Object.assign({}, baseData, {
+                id: 'sess-' + Date.now(),
+                seriesId: null,
+                review: '',
+                completed: false
+              }));
+              showToast('새 TRPG 세션이 등록되었습니다.');
+            }
+          } else {
+            const orig = app.editingOriginalSession;
+            const origSeriesId = orig ? orig.seriesId : null;
+
+            if (!origSeriesId && !isWeekly) {
+              const idx = app.sessions.findIndex(s => s.id === editId);
+              if (idx !== -1) {
+                app.sessions[idx] = Object.assign({}, app.sessions[idx], baseData);
+              }
+              showToast('세션 일정이 수정되었습니다.');
+            } else if (!origSeriesId && isWeekly) {
+              const seriesId = 'series-' + Date.now();
+              const dates = generateWeeklyDatesFrom(baseData.date, weekdaysSorted);
+              app.sessions = app.sessions.filter(s => s.id !== editId);
+              dates.forEach((d, idx) => {
+                app.sessions.push(Object.assign({}, baseData, {
+                  id: idx === 0 ? editId : `sess-${Date.now()}-${idx}`,
+                  date: d,
+                  seriesId,
+                  repeatWeekdays: weekdaysSorted,
+                  review: idx === 0 ? (orig && orig.review ? orig.review : '') : '',
+                  completed: idx === 0 ? Boolean(orig && orig.completed) : false
+                }));
+              });
+              showToast('단일 일정이 매주 반복 일정으로 변경되었습니다.');
+            } else if (origSeriesId && !isWeekly) {
+              const pivotDate = orig.date;
+              app.sessions = app.sessions.filter(s => !(s.seriesId === origSeriesId && s.date >= pivotDate));
+              app.sessions.push(Object.assign({}, baseData, {
+                id: editId,
+                seriesId: null,
+                repeatWeekdays: null,
+                review: orig && orig.review ? orig.review : '',
+                completed: Boolean(orig && orig.completed)
+              }));
+              showToast('단일 일정으로 변경되고 이후 반복 일정이 정리되었습니다.');
+            } else {
+              const scopeInput = document.querySelector('input[name="editScope"]:checked');
+              const scope = scopeInput ? scopeInput.value : 'future';
+
+              if (scope === 'single') {
+                const idx = app.sessions.findIndex(s => s.id === editId);
+                if (idx !== -1) {
+                  app.sessions[idx] = Object.assign({}, app.sessions[idx], baseData, {
+                    repeatWeekdays: weekdaysSorted
+                  });
+                }
+                showToast('선택한 회차의 일정만 수정되었습니다.');
+              } else {
+                const pivotDate = orig.date;
+                const existingMap = new Map();
+                app.sessions.forEach(s => {
+                  if (s.seriesId === origSeriesId && s.date >= pivotDate) {
+                    existingMap.set(s.date, { review: s.review || '', completed: Boolean(s.completed) });
+                  }
+                });
+
+                app.sessions = app.sessions.filter(s => !(s.seriesId === origSeriesId && s.date >= pivotDate));
+                const newDates = generateWeeklyDatesFrom(baseData.date, weekdaysSorted);
+                newDates.forEach((d, idx) => {
+                  const prev = existingMap.get(d);
+                  app.sessions.push(Object.assign({}, baseData, {
+                    id: idx === 0 ? editId : `sess-${Date.now()}-${idx}`,
+                    date: d,
+                    seriesId: origSeriesId,
+                    repeatWeekdays: weekdaysSorted,
+                    review: prev ? prev.review : (idx === 0 && orig ? (orig.review || '') : ''),
+                    completed: prev ? prev.completed : (idx === 0 ? Boolean(orig && orig.completed) : false)
+                  }));
+                });
+                showToast('이 회차 및 이후 반복 일정이 모두 수정되었습니다.');
+              }
+            }
+          }
+
+          if (baseData.date) {
+            const parts = baseData.date.split('-').map(Number);
+            app.viewDate = new Date(parts[0], parts[1] - 1, 1);
+          }
+
+          saveSessions();
+          closeModal('modalSessionForm');
+          refreshUI();
+        });
+
+        // 세션 후기 저장 버튼
+        document.getElementById('btnSaveReview').addEventListener('click', () => {
+          const target = app.sessions.find(s => s.id === app.activeDetailId);
+          if (!target) return;
+
+          const text = document.getElementById('inputSessionReview').value.trim();
+          target.review = text;
+          saveSessions();
+          refreshUI();
+
+          const statusEl = document.getElementById('reviewSavedStatus');
+          statusEl.textContent = text ? '✅ 후기 저장됨' : '미작성';
+          showToast(text ? '📝 오늘의 세션 후기가 저장되었습니다!' : '세션 후기가 비워졌습니다.');
+        });
+
+        // [🏆 완주!] 버튼 클릭
+        document.getElementById('btnCompleteCampaign').addEventListener('click', () => {
+          const target = app.sessions.find(s => s.id === app.activeDetailId);
+          if (!target) return;
+
+          const pendingReview = document.getElementById('inputSessionReview').value.trim();
+          if (pendingReview !== (target.review || '')) {
+            target.review = pendingReview;
+          }
+
+          if (target.completed) {
+            target.completed = false;
+            saveSessions();
+            refreshUI();
+            openDetailModal(target.id);
+            showToast('완주 상태가 해제되었습니다.');
+            return;
+          }
+
+          const futureItems = target.seriesId
+            ? app.sessions.filter(s => s.seriesId === target.seriesId && s.date > target.date)
+            : [];
+
+          const confirmMsg = futureItems.length > 0
+            ? `'${target.title}' 캠페인을 완주 처리할까요?\n이 날짜(${target.date}) 이후로 잡혀 있던 반복 일정 ${futureItems.length}건이 자동으로 취소되며, [🏆 완주 목록]에 등록됩니다!`
+            : `'${target.title}' 시나리오를 완주 처리할까요?\n완주 처리 후 [🏆 완주 목록]에서 후기를 모아볼 수 있습니다!`;
+
+          showConfirm('🏆 캠페인 완주!', confirmMsg, () => {
+            target.completed = true;
+            if (target.seriesId) {
+              app.sessions = app.sessions.filter(s => !(s.seriesId === target.seriesId && s.date > target.date));
+            }
+            saveSessions();
+            refreshUI();
+            openDetailModal(target.id);
+            if (futureItems.length > 0) {
+              showToast(`🏆 완주 축하합니다! 이후 일정 ${futureItems.length}건이 자동 취소되었습니다.`, 'gold');
+            } else {
+              showToast('🏆 캠페인 완주! [완주 목록]에 기록되었습니다.', 'gold');
+            }
+          });
+        });
+
+        // 상세 모달 수정 & 삭제
+        document.getElementById('btnEditDetail').addEventListener('click', () => {
+          const target = app.sessions.find(s => s.id === app.activeDetailId);
+          closeModal('modalSessionDetail');
+          if (target) openSessionFormModal(target);
+        });
+
+        document.getElementById('btnDeleteOne').addEventListener('click', () => {
+          const id = app.activeDetailId;
+          if (!id) return;
+          showConfirm('세션 삭제', '선택한 이 회차 일정만 삭제하시겠습니까?', () => {
+            app.sessions = app.sessions.filter(s => s.id !== id);
+            saveSessions();
+            closeModal('modalSessionDetail');
+            refreshUI();
+            showToast('일정이 삭제되었습니다.');
+          }, true);
+        });
+
+        document.getElementById('btnDeleteSeries').addEventListener('click', () => {
+          const target = app.sessions.find(s => s.id === app.activeDetailId);
+          if (!target || !target.seriesId) return;
+          const sid = target.seriesId;
+          const count = app.sessions.filter(s => s.seriesId === sid).length;
+
+          showConfirm('반복 일정 전체 삭제', `이 캠페인의 반복 세션 ${count}건을 모두 삭제하시겠습니까?`, () => {
+            app.sessions = app.sessions.filter(s => s.seriesId !== sid);
+            saveSessions();
+            closeModal('modalSessionDetail');
+            refreshUI();
+            showToast(`반복 세션 ${count}건이 모두 삭제되었습니다.`);
+          }, true);
+        });
+
+        // 완주 목록 아카이브 이벤트
+        document.getElementById('archiveCampaignGrid').addEventListener('click', (e) => {
+          const card = e.target.closest('.archive-campaign-card');
+          if (card) {
+            renderArchiveDetailView(card.dataset.archiveKey);
+          }
+        });
+
+        document.getElementById('btnArchiveBack').addEventListener('click', () => {
+          renderArchiveListView();
+        });
+
+        document.getElementById('archiveTimelineList').addEventListener('click', (e) => {
+          const item = e.target.closest('[data-open-session-from-archive]');
+          if (item) {
+            const sid = item.dataset.openSessionFromArchive;
+            closeModal('modalArchive');
+            openDetailModal(sid);
+          }
+        });
+
+        document.getElementById('btnCopyAllReviews').addEventListener('click', () => {
+          if (!app.activeArchiveGroupKey) return;
+          const group = getCompletedCampaignGroups().find(g => g.key === app.activeArchiveGroupKey);
+          if (!group) return;
+
+          const lines = [
+            `🏆 [TRPG 완주 기록] ${group.title}`,
+            `• 사용 룰: ${group.rule || '미지정'} (${group.role || 'PL'})`,
+            `• 진행 기간: ${group.startDate} ~ ${group.endDate} (총 ${group.totalSessions}회차)`,
+            `• 함께한 멤버: ${group.members || '-'}`,
+            `----------------------------------------`
+          ];
+
+          group.sessions.forEach((s, idx) => {
+            lines.push(`\n[${idx + 1}회차] ${s.date}${s.completed ? ' (🏆 완주)' : ''}`);
+            lines.push(s.review && s.review.trim() ? s.review.trim() : '(작성된 후기 없음)');
+          });
+
+          copyTextToClipboard(lines.join('\n'), '📋 완주 시나리오의 전체 후기가 클립보드에 복사되었습니다!');
+        });
+
+        // 룰 관리 모달 이벤트
+        document.getElementById('ruleAddForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const input = document.getElementById('inputNewRule');
+          const val = input.value.trim();
+          if (addCustomRule(val)) {
+            input.value = '';
+            showToast(`'${val}' 룰이 추가되었습니다.`);
+          }
+        });
+
+        document.getElementById('ruleManagerList').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-del-rule-idx]');
+          if (!btn) return;
+          const idx = Number(btn.dataset.delRuleIdx);
+          const removed = app.rules[idx];
+          app.rules.splice(idx, 1);
+          saveRules();
+          syncRuleDropdowns();
+          renderRuleManagerList();
+          showToast(`'${removed}' 룰이 삭제되었습니다.`);
+        });
+
+        document.getElementById('btnResetRules').addEventListener('click', () => {
+          showConfirm('기본 룰 목록 복원', '기본 TRPG 룰 목록으로 되돌리시겠습니까?', () => {
+            app.rules = [...DEFAULT_RULES];
+            saveRules();
+            syncRuleDropdowns();
+            renderRuleManagerList();
+            showToast('기본 룰 목록이 복원되었습니다.');
+          });
+        });
+
+        // 테마 모달 이벤트
+        document.querySelectorAll('.theme-mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            app.theme.mode = btn.dataset.themeMode;
+            saveTheme();
+            applyTheme();
+            renderCalendar();
+          });
+        });
+
+        document.getElementById('themePresetGrid').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-preset-accent]');
+          if (!btn) return;
+          app.theme.accent = btn.dataset.presetAccent;
+          saveTheme();
+          applyTheme();
+        });
+
+        document.getElementById('inputThemeColor').addEventListener('input', (e) => {
+          app.theme.accent = e.target.value;
+          saveTheme();
+          applyTheme();
+        });
+
+        document.getElementById('inputThemeColorHex').addEventListener('change', (e) => {
+          let val = e.target.value.trim();
+          if (!val.startsWith('#')) val = '#' + val;
+          if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+            app.theme.accent = val;
+            saveTheme();
+            applyTheme();
+          }
+        });
+
+        // 백업 / 복원 이벤트
+        document.getElementById('btnExportJson').addEventListener('click', () => {
+          const data = {
+            version: APP_VERSION,
+            exportedAt: new Date().toISOString(),
+            theme: app.theme,
+            rules: app.rules,
+            sessions: app.sessions
+          };
+          const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `TRPG-일정및후기백업-${formatYMD(new Date())}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          closeModal('modalBackup');
+          showToast('PC에 백업 JSON 파일이 저장되었습니다.');
+        });
+
+        document.getElementById('inputImportJson').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              if (Array.isArray(parsed.sessions)) {
+                app.sessions = parsed.sessions;
+                if (Array.isArray(parsed.rules) && parsed.rules.length > 0) {
+                  app.rules = parsed.rules;
+                  saveRules();
+                }
+                if (parsed.theme) {
+                  app.theme = Object.assign(app.theme, parsed.theme);
+                  saveTheme();
+                  applyTheme();
+                }
+                saveSessions();
+                refreshUI();
+                closeModal('modalBackup');
+                showToast('백업 파일에서 일정과 후기를 복원했습니다.');
+              } else {
+                showToast('올바른 백업 파일 형식이 아닙니다.', 'error');
+              }
+            } catch (err) {
+              showToast('파일을 읽는 중 오류가 발생했습니다.', 'error');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('btnClearAllSessions').addEventListener('click', () => {
+          closeModal('modalBackup');
+          showConfirm('전체 일정 초기화', '등록된 모든 TRPG 세션 일정과 후기를 삭제하시겠습니까?', () => {
+            app.sessions = [];
+            saveSessions();
+            refreshUI();
+            showToast('모든 일정이 초기화되었습니다.');
+          }, true);
+        });
+      }
+
+      loadInitialData();
+      buildStaticUI();
+      applyTheme();
+      bindAllEvents();
+      refreshUI();
+    })();
+  </script>
+</body>
+</html>
